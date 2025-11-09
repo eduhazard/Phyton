@@ -1,0 +1,48 @@
+import os
+import pandas as pd
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle
+from reportlab.lib import colors
+
+# Input and output folders
+input_folder = "path/to/tsp/files"
+output_folder = "path/to/output/pdfs"
+os.makedirs(output_folder, exist_ok=True)
+
+def tsp_to_pdf(tsp_file, pdf_file):
+    # Load TSP file into DataFrame (assuming tab-delimited)
+    try:
+        df = pd.read_csv(tsp_file, sep='\t', engine='python')
+    except Exception:
+        # If not tab-delimited, fallback to whitespace
+        df = pd.read_csv(tsp_file, delim_whitespace=True, engine='python')
+
+    # Convert DataFrame to list of lists for ReportLab Table
+    data = [df.columns.tolist()] + df.values.tolist()
+
+    # Create PDF
+    doc = SimpleDocTemplate(pdf_file, pagesize=letter)
+    table = Table(data)
+    
+    # Style the table
+    style = TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.lightblue),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+    ])
+   Style(style)
+
+    # Build PDF
+    elements = [table]
+    doc.build(elements)
+
+# Process all TSP files
+for file_name in os.listdir(input_folder):
+    if file_name.lower().endswith(".tsp"):
+        tsp_path = os.path.join(input_folder, file_name)
+        pdf_path = os.path.join(output_folder, file_name.replace(".tsp", ".pdf"))
+        tsp_to_pdf(tsp_path, pdf_path)
+        print(f"Converted: {file_name} -> {pdf_path}")
